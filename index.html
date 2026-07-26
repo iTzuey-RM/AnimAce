@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>AnimeACE</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .game-container {
+            background-color: #2a2a2a;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            width: 100vw;
+            max-width: 420px;
+            height: 100dvh;
+            max-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 6px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-align: center;
+            letter-spacing: 1px;
+            color: #ffcc00;
+            flex-shrink: 0;
+        }
+
+        .multipliers {
+            display: flex;
+            justify-content: space-around;
+            background-color: #333;
+            padding: 4px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            flex-shrink: 0;
+        }
+
+        .multiplier {
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #888;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+
+        .multiplier.active {
+            color: #fff;
+            background-color: #ffcc00;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            background-color: #111;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            gap: 4px !important;
+            padding: 4px !important;
+            perspective: 1000px;
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+        }
+
+        .card-slot {
+            background-color: #222;
+            border-radius: 3px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .card {
+            position: absolute;
+            width: calc((100% - 24px) / 5);
+            height: calc((100% - 20px) / 4);
+            user-select: none;
+            border-radius: 3px;
+            transition: top 0.2s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, box-shadow 0.2s;
+            z-index: 1;
+            perspective: 1000px;
+        }
+
+        .card.anticipation-slow {
+            transition: top 0.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.2s, filter 0.2s, box-shadow 0.2s;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s ease-in-out;
+            transform-style: preserve-3d;
+            border-radius: 3px;
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(1rem, 5vw, 1.6rem);
+            font-weight: bold;
+            border-radius: 3px;
+        }
+
+        .card-front {
+            background-color: #fff;
+            color: #000;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        .card.red .card-front { color: #d9534f; }
+        .card.blue .card-front { color: #0275d8; }
+        .card.black .card-front { color: #111; }
+
+        .card.gold .card-front {
+            background: linear-gradient(135deg, #ffe066 0%, #f5b041 100%);
+            border: 1.5px solid #fff;
+        }
+
+        .card-back.wild {
+            background: linear-gradient(135deg, #8e44ad 0%, #3498db 100%);
+            color: #fff;
+            font-size: clamp(0.7rem, 3vw, 0.9rem);
+        }
+
+        .card-back.red-wild {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: #fff;
+            font-size: clamp(0.6rem, 2.5vw, 0.75rem);
+            text-align: center;
+            box-shadow: 0 0 10px rgba(255, 65, 108, 0.8);
+        }
+
+        .card.wild .card-front {
+            background: linear-gradient(135deg, #8e44ad 0%, #3498db 100%);
+            color: #fff;
+            font-size: clamp(0.7rem, 3vw, 0.9rem);
+        }
+
+        .card.red-wild .card-front {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: #fff;
+            font-size: clamp(0.6rem, 2.5vw, 0.75rem);
+            text-align: center;
+            box-shadow: 0 0 10px rgba(255, 65, 108, 0.8);
+        }
+
+        .card.scatter {
+            background: transparent !important;
+            border-radius: 50%;
+            overflow: visible;
+        }
+
+        .card.scatter .card-inner {
+            border-radius: 50%;
+        }
+
+        .card.scatter .card-front {
+            background: radial-gradient(circle, #fff176 0%, #ffd54f 40%, #f57f17 100%);
+            color: #5d4037;
+            font-size: clamp(1.2rem, 6vw, 2rem);
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 15px #ffcc00, 0 0 30px #ffa000, inset 0 0 8px rgba(255, 255, 255, 0.8);
+            animation: coinGlow 1.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes coinGlow {
+            0% {
+                box-shadow: 0 0 10px #ffcc00, 0 0 20px #ffa000, inset 0 0 5px rgba(255, 255, 255, 0.8);
+                transform: scale(0.96);
+            }
+            100% {
+                box-shadow: 0 0 20px #ffea00, 0 0 40px #ff6d00, inset 0 0 12px rgba(255, 255, 255, 1);
+                transform: scale(1.04);
+            }
+        }
+
+        .card.flipping .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flying-wild {
+            position: absolute;
+            width: calc((100% - 24px) / 5);
+            height: calc((100% - 20px) / 4);
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: #fff;
+            font-size: clamp(0.6rem, 2.5vw, 0.75rem);
+            font-weight: bold;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 3px;
+            z-index: 50;
+            box-shadow: 0 0 20px #ff416c, 0 0 30px #ff4b2b;
+            transition: left 1s ease-in-out, top 1s ease-in-out, transform 1s ease-in-out;
+            pointer-events: none;
+        }
+
+        .card.winning {
+            z-index: 10;
+            box-shadow: 0 0 15px #ffcc00, 0 0 25px #ffcc00;
+            border: 1.5px solid #ffcc00;
+            filter: brightness(1) !important;
+        }
+
+        .card.unmatched {
+            filter: brightness(0.4);
+        }
+
+        .card.eliminated {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        .cascade-win-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ffcc00;
+            color: #ffcc00;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-shadow: 0 0 10px #ffcc00;
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+        }
+
+        .cascade-win-overlay.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .win-centered-display {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #ffcc00;
+            margin: 6px 0;
+            text-shadow: 0 0 5px rgba(255, 204, 0, 0.4);
+            min-height: 1.3em;
+            flex-shrink: 0;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #333;
+            padding: 8px 10px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .bet-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bet-btn {
+            background-color: #444;
+            color: #ffcc00;
+            border: 1px solid #ffcc00;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .bet-btn:hover:not(:disabled) {
+            background-color: #ffcc00;
+            color: #000;
+        }
+
+        .bet-btn:disabled {
+            border-color: #666;
+            color: #666;
+            background-color: #222;
+            cursor: not-allowed;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        #spin-btn {
+            background-color: #ffcc00;
+            color: #000;
+            border: none;
+            padding: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            flex: 3;
+            transition: background-color 0.2s;
+        }
+
+        #spin-btn:hover {
+            background-color: #ffe066;
+        }
+
+        #spin-btn:disabled {
+            background-color: #555;
+            color: #888;
+            cursor: not-allowed;
+        }
+
+        #auto-btn {
+            background-color: #333;
+            color: #ffcc00;
+            border: 1.5px solid #ffcc00;
+            padding: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.2s;
+        }
+
+        #auto-btn:hover:not(:disabled) {
+            background-color: #444;
+        }
+
+        #auto-btn.active {
+            background-color: #e74c3c;
+            color: #fff;
+            border-color: #e74c3c;
+        }
+
+        #auto-btn:disabled {
+            border-color: #555;
+            color: #555;
+            background-color: #222;
+            cursor: not-allowed;
+        }
+
+        .win-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .win-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .win-title {
+            font-size: 2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            text-align: center;
+            margin-bottom: 10px;
+            animation: pulseText 0.6s infinite alternate;
+        }
+
+        .win-amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px #ffcc00;
+        }
+
+        .win-overlay.big-win .win-title {
+            color: #3498db;
+            text-shadow: 0 0 20px #3498db;
+        }
+        .win-overlay.mega-win .win-title {
+            color: #e74c3c;
+            text-shadow: 0 0 20px #e74c3c;
+        }
+        .win-overlay.super-win .win-title {
+            color: #f1c40f;
+            text-shadow: 0 0 20px #f1c40f;
+        }
+        .win-overlay.epic-win .win-title {
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bf7, #7a00ff, #ff00c8, #ff0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes pulseText {
+            0% { transform: scale(0.9); }
+            100% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div class="win-overlay" id="win-overlay">
+            <div class="win-title" id="win-title">BIG WIN</div>
+            <div class="win-amount" id="win-amount">0.00</div>
+        </div>
+
+        <div class="header">
+            <span>AnimeACE</span>
+        </div>
+
+        <div class="multipliers">
+            <div class="multiplier active" id="m1">x1</div>
+            <div class="multiplier" id="m2">x2</div>
+            <div class="multiplier" id="m3">x3</div>
+            <div class="multiplier" id="m5">x5</div>
+        </div>
+
+        <div class="grid" id="slot-grid">
+            <div class="cascade-win-overlay" id="cascade-win-overlay">+0.00</div>
+        </div>
+
+        <div class="win-centered-display" id="win-display">Win: 0</div>
+
+        <div class="controls">
+            <div class="stats">
+                <span>Balance: <span id="balance">10000</span></span>
+                <div class="bet-controls">
+                    <button class="bet-btn" id="bet-minus">-</button>
+                    <span>Bet: <span id="bet">10</span></span>
+                    <button class="bet-btn" id="bet-plus">+</button>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button id="spin-btn">SPIN</button>
+                <button id="auto-btn">AUTO</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ROWS = 4;
+        const COLS = 5;
+
+        const customCards = [
+            { id: 'BLUE_CLOVE', label: '♣', colorClass: 'blue' },
+            { id: 'BLACK_SPADE', label: '♠', colorClass: 'black' },
+            { id: 'RED_DIAMOND', label: '♦', colorClass: 'red' },
+            { id: 'BLACK_ACE', label: 'A♠', colorClass: 'black' },
+            { id: 'BLACK_KING', label: 'K♠', colorClass: 'black' },
+            { id: 'BLACK_JACK', label: 'J♠', colorClass: 'black' },
+            { id: 'RED_QUEEN', label: 'Q♥', colorClass: 'red' },
+            { id: 'SCATTER', label: '🪙', colorClass: 'scatter' }
+        ];
+
+        const normalMultipliers = [1, 2, 3, 5];
+        const freeSpinMultipliers = [2, 4, 6, 10];
+        const betOptions = [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2500, 5000, 10000];
+        let currentBetIndex = 2;
+        
+        let balance = 10000;
+        let bet = betOptions[currentBetIndex];
+        let currentMultiplierIndex = 0;
+        let isSpinning = false;
+        let isAutoSpinning = false;
+        let freeSpinsRemaining = 0;
+        let totalFreeSpinWin = 0;
+        let isInFreeSpinSession = false;
+        
+        let gridMatrix = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+        const gridElement = document.getElementById('slot-grid');
+        const spinButton = document.getElementById('spin-btn');
+        const autoButton = document.getElementById('auto-btn');
+        const balanceElement = document.getElementById('balance');
+        const betElement = document.getElementById('bet');
+        const betMinusBtn = document.getElementById('bet-minus');
+        const betPlusBtn = document.getElementById('bet-plus');
+        const winElement = document.getElementById('win-display');
+        const winOverlay = document.getElementById('win-overlay');
+        const winTitle = document.getElementById('win-title');
+        const winAmountText = document.getElementById('win-amount');
+
+        function updateBetControls() {
+            betElement.textContent = bet;
+            betMinusBtn.disabled = isSpinning || freeSpinsRemaining > 0 || isAutoSpinning || currentBetIndex <= 0;
+            betPlusBtn.disabled = isSpinning || freeSpinsRemaining > 0 || isAutoSpinning || currentBetIndex >= betOptions.length - 1;
+        }
+
+        betMinusBtn.addEventListener('click', () => {
+            if (currentBetIndex > 0 && !isSpinning && freeSpinsRemaining === 0 && !isAutoSpinning) {
+                currentBetIndex--;
+                bet = betOptions[currentBetIndex];
+                updateBetControls();
+            }
+        });
+
+        betPlusBtn.addEventListener('click', () => {
+            if (currentBetIndex < betOptions.length - 1 && !isSpinning && freeSpinsRemaining === 0 && !isAutoSpinning) {
+                currentBetIndex++;
+                bet = betOptions[currentBetIndex];
+                updateBetControls();
+            }
+        });
+
+        autoButton.addEventListener('click', () => {
+            if (isAutoSpinning) {
+                isAutoSpinning = false;
+                autoButton.classList.remove('active');
+                autoButton.textContent = 'AUTO';
+            } else {
+                if (balance < bet && freeSpinsRemaining === 0) {
+                    alert('Insufficient balance');
+                    return;
+                }
+                isAutoSpinning = true;
+                autoButton.classList.add('active');
+                autoButton.textContent = 'STOP';
+                if (!isSpinning) {
+                    spin();
+                }
+            }
+        });
+
+        function initGridStructure() {
+            gridElement.innerHTML = '<div class="cascade-win-overlay" id="cascade-win-overlay">+0.00</div>';
+            for (let i = 0; i < ROWS * COLS; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'card-slot';
+                gridElement.appendChild(slot);
+            }
+            populateInitialGrid();
+            updateBetControls();
+        }
+
+        function populateInitialGrid() {
+            const initialSetup = [
+                ['BLACK_ACE', 'BLACK_ACE', 'BLACK_ACE', 'RED_QUEEN', 'BLUE_CLOVE'],
+                ['RED_DIAMOND', 'BLACK_SPADE', 'BLACK_KING', 'BLACK_ACE', 'BLACK_JACK'],
+                ['BLACK_JACK', 'RED_DIAMOND', 'RED_QUEEN', 'BLACK_KING', 'RED_DIAMOND'],
+                ['BLUE_CLOVE', 'BLACK_KING', 'BLUE_CLOVE', 'BLUE_CLOVE', 'BLACK_SPADE']
+            ];
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const cardId = initialSetup[r][c];
+                    const baseCard = customCards.find(item => item.id === cardId);
+                    
+                    const cardData = {
+                        id: baseCard.id,
+                        label: baseCard.label,
+                        colorClass: baseCard.colorClass,
+                        isGold: (r === 0 && c <= 2),
+                        isWild: false,
+                        isRedWild: false,
+                        isScatter: false,
+                        domElement: null
+                    };
+
+                    createCardDOM(cardData);
+                    positionCardElement(cardData.domElement, r, c);
+                    gridMatrix[r][c] = cardData;
+                }
+            }
+        }
+
+        function updateMultipliers() {
+            const activeSet = isInFreeSpinSession ? freeSpinMultipliers : normalMultipliers;
+            ['m1', 'm2', 'm3', 'm5'].forEach((id, index) => {
+                const el = document.getElementById(id);
+                el.textContent = `x${activeSet[index]}`;
+                if (index === currentMultiplierIndex) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+        }
+
+        function generateRandomCardData(forceScatter = false) {
+            let baseCard;
+            if (forceScatter) {
+                baseCard = customCards.find(c => c.id === 'SCATTER');
+            } else {
+                const isScatter = Math.random() < 0.03;
+                if (isScatter) {
+                    baseCard = customCards.find(c => c.id === 'SCATTER');
+                } else {
+                    const nonScatter = customCards.filter(c => c.id !== 'SCATTER');
+                    baseCard = nonScatter[Math.floor(Math.random() * nonScatter.length)];
+                }
+            }
+
+            const isScatterSymbol = baseCard.id === 'SCATTER';
+
+            return {
+                id: baseCard.id,
+                label: baseCard.label,
+                colorClass: baseCard.colorClass,
+                isGold: !isScatterSymbol && Math.random() < 0.09,
+                isWild: false,
+                isRedWild: false,
+                isScatter: isScatterSymbol,
+                domElement: null
+            };
+        }
+
+        function positionCardElement(element, row, col) {
+            const gap = 4;
+            const padding = 4;
+            element.style.left = `calc(${padding}px + ${col} * ((100% - 24px) / ${COLS} + ${gap}px))`;
+            element.style.top = `calc(${padding}px + ${row} * ((100% - 20px) / ${ROWS} + ${gap}px))`;
+        }
+
+        function createCardDOM(cardData) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            const inner = document.createElement('div');
+            inner.className = 'card-inner';
+
+            const front = document.createElement('div');
+            front.className = 'card-front';
+
+            const back = document.createElement('div');
+            back.className = 'card-back';
+
+            if (cardData.isWild) {
+                card.classList.add('wild');
+                front.textContent = 'WILD';
+            } else if (cardData.isRedWild) {
+                card.classList.add('red-wild');
+                front.innerHTML = 'RED<br>WILD';
+            } else {
+                card.classList.add(cardData.colorClass);
+                front.textContent = cardData.label;
+                if (cardData.isGold) card.classList.add('gold');
+            }
+
+            inner.appendChild(front);
+            inner.appendChild(back);
+            card.appendChild(inner);
+            
+            gridElement.appendChild(card);
+            cardData.domElement = card;
+            return card;
+        }
+
+        async function clearEntireGrid() {
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    if (gridMatrix[row][col] && gridMatrix[row][col].domElement) {
+                        gridMatrix[row][col].domElement.remove();
+                    }
+                    gridMatrix[row][col] = null;
+                }
+            }
+        }
+
+        async function triggerBannerMessage(title, subtitle) {
+            winTitle.textContent = title;
+            winAmountText.textContent = subtitle;
+            winOverlay.className = 'win-overlay show super-win';
+            
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            winOverlay.className = 'win-overlay';
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+
+        async function triggerWinBanner(totalWin) {
+            const ratio = totalWin / bet;
+            let titleText = '';
+            let tierClass = '';
+
+            if (ratio >= 100) {
+                titleText = 'EPIC WIN';
+                tierClass = 'epic-win';
+            } else if (ratio >= 50) {
+                titleText = 'SUPER WIN';
+                tierClass = 'super-win';
+            } else if (ratio >= 25) {
+                titleText = 'MEGA WIN';
+                tierClass = 'mega-win';
+            } else if (ratio >= 10) {
+                titleText = 'BIG WIN';
+                tierClass = 'big-win';
+            }
+
+            if (titleText) {
+                winTitle.textContent = titleText;
+                winAmountText.textContent = totalWin.toFixed(2);
+                winOverlay.className = `win-overlay show ${tierClass}`;
+                
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                winOverlay.className = 'win-overlay';
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+        }
+
+        async function flipGoldCardToWild(cardData, isRedWild) {
+            return new Promise((resolve) => {
+                const el = cardData.domElement;
+                if (!el) {
+                    resolve();
+                    return;
+                }
+
+                const back = el.querySelector('.card-back');
+                cardData.isGold = false;
+
+                if (isRedWild) {
+                    cardData.isRedWild = true;
+                    back.className = 'card-back red-wild';
+                    back.innerHTML = 'RED<br>WILD';
+                } else {
+                    cardData.isWild = true;
+                    back.className = 'card-back wild';
+                    back.textContent = 'WILD';
+                }
+
+                el.classList.add('flipping');
+
+                setTimeout(() => {
+                    resolve();
+                }, 800);
+            });
+        }
+
+        async function animateFlyAndTransform(sourceRow, sourceCol, targetRow, targetCol) {
+            return new Promise((resolve) => {
+                const flyingCard = document.createElement('div');
+                flyingCard.className = 'flying-wild';
+                flyingCard.innerHTML = 'RED<br>WILD';
+                gridElement.appendChild(flyingCard);
+
+                positionCardElement(flyingCard, sourceRow, sourceCol);
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        positionCardElement(flyingCard, targetRow, targetCol);
+                        flyingCard.style.transform = 'scale(1.15)';
+                    });
+                });
+
+                setTimeout(() => {
+                    const targetCardData = gridMatrix[targetRow][targetCol];
+                    if (targetCardData) {
+                        targetCardData.id = 'RED_WILD';
+                        targetCardData.isRedWild = true;
+                        targetCardData.isGold = false;
+                        if (targetCardData.domElement) {
+                            const front = targetCardData.domElement.querySelector('.card-front');
+                            targetCardData.domElement.className = 'card red-wild';
+                            front.className = 'card-front';
+                            front.innerHTML = 'RED<br>WILD';
+                        }
+                    }
+                    flyingCard.remove();
+                    resolve();
+                }, 1000);
+            });
+        }
+
+        async function triggerRedWildTransformation(redWildSources) {
+            let eligibleCoords = [];
+
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const card = gridMatrix[r][c];
+                    if (card && !card.isWild && !card.isRedWild && !card.isScatter) {
+                        eligibleCoords.push([r, c]);
+                    }
+                }
+            }
+
+            if (eligibleCoords.length === 0 || redWildSources.length === 0) return;
+
+            const countToReplace = Math.floor(Math.random() * 5); 
+            if (countToReplace === 0) return;
+
+            for (let i = eligibleCoords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [eligibleCoords[i], eligibleCoords[j]] = [eligibleCoords[j], eligibleCoords[i]];
+            }
+
+            const targets = eligibleCoords.slice(0, Math.min(countToReplace, eligibleCoords.length));
+
+            const animations = targets.map((target, index) => {
+                const source = redWildSources[index % redWildSources.length];
+                return animateFlyAndTransform(source[0], source[1], target[0], target[1]);
+            });
+
+            await Promise.all(animations);
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+
+        function checkScatterCoins() {
+            let scatterCount = 0;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (gridMatrix[r][c] && gridMatrix[r][c].isScatter) {
+                        scatterCount++;
+                    }
+                }
+            }
+            return scatterCount;
+        }
+
+        async function dropCardsOneByOne() {
+            let activeScattersCount = 0;
+            let cumulativeDelay = 0;
+
+            for (let col = 0; col < COLS; col++) {
+                let columnHasScatter = false;
+                let isAnticipation = activeScattersCount >= 2;
+                let dropSpeedClass = isAnticipation ? 'anticipation-slow' : '';
+                let stepDelay = isAnticipation ? 180 : 80;
+
+                for (let row = 0; row < ROWS; row++) {
+                    const cardData = generateRandomCardData();
+                    if (cardData.isScatter) {
+                        columnHasScatter = true;
+                    }
+
+                    createCardDOM(cardData);
+                    if (dropSpeedClass) {
+                        cardData.domElement.classList.add(dropSpeedClass);
+                    }
+                    
+                    positionCardElement(cardData.domElement, -1, col);
+
+                    setTimeout(() => {
+                        positionCardElement(cardData.domElement, row, col);
+                    }, cumulativeDelay);
+
+                    gridMatrix[row][col] = cardData;
+                    cumulativeDelay += stepDelay;
+                }
+
+                if (columnHasScatter) {
+                    activeScattersCount++;
+                }
+
+                if (isAnticipation) {
+                    cumulativeDelay += 300;
+                }
+            }
+
+            await new Promise(resolve => setTimeout(resolve, cumulativeDelay + 250));
+        }
+
+        async function spin() {
+            if (isSpinning) return;
+
+            if (!isInFreeSpinSession && balance < bet) {
+                if (isAutoSpinning) {
+                    isAutoSpinning = false;
+                    autoButton.classList.remove('active');
+                    autoButton.textContent = 'AUTO';
+                }
+                alert('Insufficient balance');
+                return;
+            }
+
+            isSpinning = true;
+            spinButton.disabled = true;
+
+            if (!isInFreeSpinSession) {
+                balance -= bet;
+                balanceElement.textContent = balance;
+                winElement.textContent = 'Win: 0';
+                totalFreeSpinWin = 0;
+            } else {
+                freeSpinsRemaining--;
+                spinButton.textContent = `FREE SPINS (${freeSpinsRemaining})`;
+            }
+
+            updateBetControls();
+            currentMultiplierIndex = 0;
+            updateMultipliers();
+
+            await clearEntireGrid();
+            await dropCardsOneByOne();
+
+            await evaluateMatchLoop();
+
+            const totalScatters = checkScatterCoins();
+
+            if (totalScatters >= 3) {
+                if (isInFreeSpinSession) {
+                    freeSpinsRemaining += 5;
+                    await triggerBannerMessage('EXTRA SPINS!', '+5 FREE SPINS');
+                } else {
+                    freeSpinsRemaining = 10;
+                    isInFreeSpinSession = true;
+                    updateMultipliers();
+                    await triggerBannerMessage('FREE SPINS!', '10 FREE SPINS WON');
+                }
+            }
+
+            if (isInFreeSpinSession && freeSpinsRemaining > 0) {
+                spinButton.textContent = `FREE SPINS (${freeSpinsRemaining})`;
+                spinButton.disabled = false;
+                isSpinning = false;
+                updateBetControls();
+                setTimeout(() => spin(), 800);
+            } else {
+                if (isInFreeSpinSession && freeSpinsRemaining === 0) {
+                    await triggerWinBanner(totalFreeSpinWin);
+                    isInFreeSpinSession = false;
+                    updateMultipliers();
+                }
+                
+                spinButton.textContent = 'SPIN';
+                spinButton.disabled = false;
+                isSpinning = false;
+                updateBetControls();
+
+                if (isAutoSpinning) {
+                    setTimeout(() => {
+                        if (isAutoSpinning) spin();
+                    }, 500);
+                }
+            }
+        }
+
+        async function evaluateMatchLoop() {
+            let hasMatches = true;
+            let currentSpinWin = 0;
+
+            while (hasMatches) {
+                const matchedCoordinates = checkWaysToWin();
+                
+                if (matchedCoordinates.length > 0) {
+                    const activeSet = isInFreeSpinSession ? freeSpinMultipliers : normalMultipliers;
+                    let multiplier = activeSet[currentMultiplierIndex];
+                    let stepWinAmount = matchedCoordinates.length * bet * 0.1 * multiplier;
+                    currentSpinWin += stepWinAmount;
+
+                    if (isInFreeSpinSession) {
+                        totalFreeSpinWin += stepWinAmount;
+                        winElement.textContent = `Win: ${totalFreeSpinWin.toFixed(2)}`;
+                    } else {
+                        winElement.textContent = `Win: ${currentSpinWin.toFixed(2)}`;
+                    }
+
+                    const overlayEl = document.getElementById('cascade-win-overlay');
+                    if (overlayEl) {
+                        overlayEl.textContent = `+${stepWinAmount.toFixed(2)}`;
+                        overlayEl.classList.add('show');
+                    }
+
+                    const matchedKeys = new Set(matchedCoordinates.map(([r, c]) => `${r}-${c}`));
+
+                    for (let row = 0; row < ROWS; row++) {
+                        for (let col = 0; col < COLS; col++) {
+                            const cardData = gridMatrix[row][col];
+                            if (cardData && cardData.domElement) {
+                                if (matchedKeys.has(`${row}-${col}`)) {
+                                    cardData.domElement.classList.add('winning');
+                                } else {
+                                    cardData.domElement.classList.add('unmatched');
+                                }
+                            }
+                        }
+                    }
+
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+
+                    if (overlayEl) {
+                        overlayEl.classList.remove('show');
+                    }
+
+                    for (let row = 0; row < ROWS; row++) {
+                        for (let col = 0; col < COLS; col++) {
+                            const cardData = gridMatrix[row][col];
+                            if (cardData && cardData.domElement) {
+                                cardData.domElement.classList.remove('winning', 'unmatched');
+                            }
+                        }
+                    }
+
+                    let redWildSources = [];
+                    let flipPromises = [];
+
+                    matchedCoordinates.forEach(([row, col]) => {
+                        const cardData = gridMatrix[row][col];
+                        if (!cardData) return;
+
+                        if (cardData.isGold) {
+                            const isRedWild = Math.random() < 0.3;
+                            if (isRedWild) {
+                                redWildSources.push([row, col]);
+                            }
+                            flipPromises.push(flipGoldCardToWild(cardData, isRedWild));
+                        } else {
+                            cardData.domElement.classList.add('eliminated');
+                            gridMatrix[row][col] = null;
+                            setTimeout(() => cardData.domElement.remove(), 200);
+                        }
+                    });
+
+                    if (flipPromises.length > 0) {
+                        await Promise.all(flipPromises);
+                    }
+
+                    if (redWildSources.length > 0) {
+                        await triggerRedWildTransformation(redWildSources);
+                    }
+
+                    await new Promise(resolve => setTimeout(resolve, 300));
+
+                    await processGridCascades();
+                    
+                    if (currentMultiplierIndex < normalMultipliers.length - 1) {
+                        currentMultiplierIndex++;
+                        updateMultipliers();
+                    }
+                } else {
+                    hasMatches = false;
+                }
+            }
+
+            if (!isInFreeSpinSession && currentSpinWin > 0) {
+                await triggerWinBanner(currentSpinWin);
+            }
+
+            balance += currentSpinWin;
+            balanceElement.textContent = Math.floor(balance);
+        }
+
+        function checkWaysToWin() {
+            const matchedCoords = [];
+            const matchedSet = new Set();
+
+            const payableSymbols = customCards.filter(c => c.id !== 'SCATTER');
+
+            payableSymbols.forEach(c => {
+                let columnMatches = Array.from({ length: COLS }, () => []);
+
+                for (let col = 0; col < COLS; col++) {
+                    for (let row = 0; row < ROWS; row++) {
+                        const card = gridMatrix[row][col];
+                        if (card && !card.eliminated) {
+                            if (card.id === c.id || card.isWild || card.isRedWild) {
+                                columnMatches[col].push([row, col]);
+                            }
+                        }
+                    }
+                }
+
+                let validConsecutiveColumns = 0;
+                for (let col = 0; col < COLS; col++) {
+                    if (columnMatches[col].length > 0) {
+                        validConsecutiveColumns++;
+                    } else {
+                        break;
+                    }
+                }
+
+                if (validConsecutiveColumns >= 3) {
+                    for (let col = 0; col < validConsecutiveColumns; col++) {
+                        columnMatches[col].forEach(coord => {
+                            const key = `${coord[0]}-${coord[1]}`;
+                            if (!matchedSet.has(key)) {
+                                matchedSet.add(key);
+                                matchedCoords.push(coord);
+                            }
+                        });
+                    }
+                }
+            });
+
+            return matchedCoords;
+        }
+
+        async function processGridCascades() {
+            let maxDelay = 0;
+
+            for (let col = 0; col < COLS; col++) {
+                let survivors = [];
+                for (let row = ROWS - 1; row >= 0; row--) {
+                    if (gridMatrix[row][col] !== null) {
+                        survivors.push(gridMatrix[row][col]);
+                    }
+                }
+
+                let incomingCount = ROWS - survivors.length;
+                let finalColumn = [...survivors];
+                
+                for (let k = 0; k < incomingCount; k++) {
+                    const newCard = generateRandomCardData();
+                    createCardDOM(newCard);
+                    positionCardElement(newCard.domElement, -1 - k, col);
+                    finalColumn.push(newCard);
+                }
+
+                finalColumn.reverse();
+
+                for (let row = 0; row < ROWS; row++) {
+                    gridMatrix[row][col] = finalColumn[row];
+                    
+                    const delay = (col * 60) + ((ROWS - 1 - row) * 30);
+                    maxDelay = Math.max(maxDelay, delay);
+
+                    setTimeout(() => {
+                        positionCardElement(gridMatrix[row][col].domElement, row, col);
+                    }, delay);
+                }
+            }
+
+            await new Promise(resolve => setTimeout(resolve, maxDelay + 250));
+        }
+
+        spinButton.addEventListener('click', spin);
+        initGridStructure();
+    </script>
+</body>
+</html>
